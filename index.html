@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Gimnasio Semanal Inteligente</title>
+    <style>
+        :root {
+            /* Colores Base */
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #0f172a;
+            --text-muted: #475569;
+            --success: #10b981;
+            --danger: #ef4444;
+
+            /* Colores Dinámicos por Disciplina (Inicial Fuerza) */
+            --primary: #1e3a8a;
+            --primary-light: #3b82f6;
+            --primary-hover: #172554;
+            --accent-phase: #6366f1;
+            --badge-bg: #e0e7ff;
+            --alert-bg: #fef3c7;
+            --alert-border: #d97706;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            padding: 10px 0 25px 0;
+        }
+
+        header h1 {
+            color: var(--primary);
+            font-size: 2.2rem;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        /* Agenda / Días de la semana */
+        .week-nav {
+            display: flex;
+            background: #e2e8f0;
+            padding: 8px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .day-btn {
+            flex: 1;
+            min-width: 100px;
+            background: none;
+            border: none;
+            padding: 12px 5px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .day-btn span.routine-tag {
+            font-size: 0.75rem;
+            font-weight: normal;
+            opacity: 0.8;
+        }
+
+        .day-btn.active {
+            background: var(--card-bg);
+            color: var(--primary);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .alert-box {
+            background-color: var(--alert-bg);
+            border-left: 4px solid var(--alert-border);
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 25px;
+            font-size: 0.95rem;
+        }
+
+        /* Selector de Fases */
+        .phase-nav {
+            display: flex;
+            background: #edf2f7;
+            padding: 6px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            gap: 5px;
+        }
+
+        .phase-btn {
+            flex: 1;
+            background: none;
+            border: none;
+            padding: 12px 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .phase-btn.active {
+            background: var(--card-bg);
+            color: var(--primary);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            margin-bottom: 25px;
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            color: var(--primary);
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #f1f5f9;
+            padding-bottom: 10px;
+        }
+
+        .phase-badge {
+            font-size: 0.8rem;
+            background-color: var(--badge-bg);
+            color: var(--accent-phase);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        /* Lista de Ejercicios Detallada */
+        .exercise-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .exercise-item {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 18px;
+        }
+
+        .ex-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .ex-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .ex-series {
+            font-size: 0.9rem;
+            background: #e2e8f0;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .ex-section {
+            margin-top: 8px;
+            font-size: 0.9rem;
+        }
+
+        .ex-section strong {
+            color: var(--primary-light);
+        }
+
+        /* Zona de Acciones */
+        .action-zone {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 25px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            border: none;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .btn-success { background-color: var(--success); color: white; }
+        .btn-success:hover { opacity: 0.9; }
+        .btn-danger { background-color: var(--danger); color: white; }
+        .btn-danger:hover { opacity: 0.9; }
+        .btn-secondary { background-color: #64748b; color: white; font-size: 0.85rem; padding: 8px 16px; }
+        .btn-secondary:hover { background-color: #475569; }
+
+        /* Historial y Tabla */
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 0.95rem;
+        }
+
+        th {
+            background-color: #f1f5f9;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .status-hecho { color: var(--success); font-weight: bold; }
+        .status-no { color: var(--danger); font-weight: bold; }
+        
+        .badge-discipline-table {
+            font-size: 0.75rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            color: #fff;
+        }
+        .bg-fuerza { background-color: #1e3a8a; }
+        .bg-cardio { background-color: #c2410c; }
+        .bg-yoga { background-color: #065f46; }
+        .bg-descanso { background-color: #64748b; }
+
+        .history-footer {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1 id="app-main-title">Mi Gimnasio Semanal</h1>
+        <p>Entrenamiento Inteligente Balanceado e Historial Unificado</p>
+    </header>
+
+    <!-- Navegación de Días de la Semana -->
+    <nav class="week-nav" id="week-navigation">
+        <button class="day-btn" onclick="seleccionarDia(1, this)">Lunes<span class="routine-tag">💪 Fuerza</span></button>
+        <button class="day-btn" onclick="seleccionarDia(2, this)">Martes<span class="routine-tag">🔥 Cardio</span></button>
+        <button class="day-btn" onclick="seleccionarDia(3, this)">Miércoles<span class="routine-tag">🕉️ Yoga</span></button>
+        <button class="day-btn" onclick="seleccionarDia(4, this)">Jueves<span class="routine-tag">💪 Fuerza</span></button>
+        <button class="day-btn" onclick="seleccionarDia(5, this)">Viernes<span class="routine-tag">🔥 Cardio</span></button>
+        <button class="day-btn" onclick="seleccionarDia(6, this)">Sábado<span class="routine-tag">🕉️ Yoga</span></button>
+        <button class="day-btn" onclick="seleccionarDia(0, this)">Domingo<span class="routine-tag">🧘 Descanso</span></button>
+    </nav>
+
+    <!-- Alerta de Recomendación Técnica Variable -->
+    <div class="alert-box" id="caja-recomendacion">
+        <!-- Dinámico por disciplina -->
+    </div>
+
+    <!-- Selector de Fases (Oculto los domingos) -->
+    <nav class="phase-nav" id="fases-navigation">
+        <button class="phase-btn active" id="p-btn-1" onclick="cambiarFase(1, this)">Fase 1</button>
+        <button class="phase-btn" id="p-btn-2" onclick="cambiarFase(2, this)">Fase 2</button>
+        <button class="phase-btn" id="p-btn-3" onclick="cambiarFase(3, this)">Fase 3</button>
+    </nav>
+
+    <!-- Bloque Dinámico de Ejercicios -->
+    <div class="card">
+        <div class="card-title">
+            <span id="nombre-fase-vista">Cargando...</span>
+            <span class="phase-badge" id="badge-fase-tiempo">...</span>
+        </div>
+        <div class="exercise-list" id="contenedor-ejercicios">
+            <!-- Cargados dinámicamente por JS -->
+        </div>
+
+        <div class="action-zone" id="zona-botones-accion">
+            <button class="btn btn-success" onclick="registrarEntrenamiento(true)">¡Completado por hoy! ✅</button>
+            <button class="btn btn-danger" onclick="registrarEntrenamiento(false)">Hoy no pude realizarlo ❌</button>
+        </div>
+    </div>
+
+    <!-- Historial de Registro Unificado -->
+    <div class="card">
+        <div class="card-title">Historial y Registro General Semanal</div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Día Plan</th>
+                        <th>Disciplina / Fase</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody id="historial-body">
+                    <!-- Registros dinámicos -->
+                </tbody>
+            </table>
+        </div>
+        <div class="history-footer">
+            <button class="btn btn-secondary" onclick="limpiarHistorial()">Borrar Historial Completo</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- ESTILOS DE CADA DISCIPLINA ---
+    const temas = {
+        fuerza: {
+            primary: '#1e3a8a', primaryLight: '#3b82f6', primaryHover: '#172554',
+            accentPhase: '#6366f1', badgeBg: '#e0e7ff', alertBg: '#fef3c7', alertBorder: '#d97706', bg: '#f8fafc'
+        },
+        cardio: {
+            primary: '#c2410c', primaryLight: '#f97316', primaryHover: '#9a3412',
+            accentPhase: '#ea580c', badgeBg: '#ffedd5', alertBg: '#fef3c7', alertBorder: '#d97706', bg: '#f8fafc'
+        },
+        yoga: {
+            primary: '#065f46', primaryLight: '#10b981', primaryHover: '#064e3b',
+            accentPhase: '#047857', badgeBg: '#d1fae5', alertBg: '#f0fdf4', alertBorder: '#059669', bg: '#f0fdf4'
+        },
+        descanso: {
+            primary: '#475569', primaryLight: '#64748b', primaryHover: '#334155',
+            accentPhase: '#94a3b8', badgeBg: '#f1f5f9', alertBg: '#f8fafc', alertBorder: '#cbd5e1', bg: '#f8fafc'
+        }
+    };
+
+    // --- BASE DE DATOS INTEGRADA ---
+    const disciplinas = {
+        fuerza: {
+            nombre: "Fuerza Full-Body",
+            alerta: "<strong>⚠️ RECOMENDACIÓN TÉCNICA GENERAL:</strong> Mantén una ejecución controlada en cada ejercicio priorizando siempre la postura. Activa el abdomen con firmeza y mantén la alineación neutra de la espalda.",
+            fases_titulos: ["Fase 1: Estabilidad (Mes 1-2)", "Fase 2: Carga e Hipertrofia (Mes 3-4)", "Fase 3: Fuerza Máxima (Mes 5-6)"],
+            1: {
+                tiempo: "Meses 1 y 2 (Frecuencia: 2 días/semana)",
+                ejercicios: [
+                    { nombre: "1. Puente de Glúteo Unilateral", series: "3 series x 12 repeticiones (por pierna)", ejecucion: "Tumbado boca arriba con rodillas dobladas. Eleva una pierna. Empuja firmemente con el talón apoyado en el suelo para elevar la cadera hasta alinear muslos y tronco. Aprieta el glúteo arriba 1 segundo y desciende bajo control.", consejo: "Mantén la pelvis nivelada durante toda la elevación sin balancear los lados.", beneficio: "Fortalece de manera equilibrada la cadena posterior (glúteos e isquiotibiales) mejorando la salud lumbar." },
+                    { nombre: "2. Flexiones inclinadas (Manos elevadas en banco/mesa)", series: "3 series x 10-12 repeticiones", ejecucion: "Coloca las manos en una superficie elevada (banco, mesa o pared) separadas un poco más del ancho de los hombros. Mantén el cuerpo completamente recto de la cabeza a los talones. Baja el pecho hacia la superficie flexionando los codos a 45° respecto al cuerpo y empuja hacia arriba.", consejo: "No dejes caer la cadera; imagina que tu cuerpo es una tabla rígida.", beneficio: "Desarrolla la fuerza base del pectoral, tríceps y hombros de una forma accesible y segura." },
+                    { nombre: "3. Sentadilla de Copa (Goblet) Isométrica en Pared", series: "3 series x 30 segundos", ejecucion: "Apoya la espalda en la pared y deslízate hacia abajo hasta lograr un ángulo cómodo (idealmente cercano a los 90º si no hay molestias). Sujeta un peso ligero contra el pecho y mantén la posición respirando calmadamente.", consejo: "Empuja toda la espalda contra la pared, especialmente la zona lumbar.", beneficio: "Mejora la resistencia muscular en los cuádriceps y fortalece los tendones de las rodillas sin impacto." },
+                    { nombre: "4. Plancha Frontal Abdominal (Core)", series: "3 series x 30-45 segundos", ejecucion: "Apóyate en los antebrazos y las puntas de los pies. Mantén el cuerpo en línea recta horizontal. Contrae fuertemente el abdomen y los glúteos para evitar que la pelvis caiga. Si resulta muy retador, apoya las rodillas.", consejo: "Empuja el suelo con los codos para no hundir la zona de las escápulas.", beneficio: "Estabiliza el centro del cuerpo, protegiendo la columna ante esfuerzos cotidianos." },
+                    { nombre: "5. Abducción de Cadera Tumbado de Lado (Clam Shell o Almeja)", series: "3 series x 15 repeticiones (por pierna)", ejecucion: "Túmbate de lado con las caderas y rodillas dobladas a 45°, una pierna sobre otra. Manteniendo los talones juntos, abre la rodilla de arriba todo lo que puedas sin balancear la pelvis hacia atrás. Baja despacio.", consejo: "Coloca una mano en la cadera superior para asegurar que esta no se mueva hacia atrás.", beneficio: "Aísla y fortalece el glúteo medio, un músculo clave para mantener una postura alineada al caminar." },
+                    { nombre: "6. Elevación de Talones en Escalón", series: "3 series x 15 repeticiones", ejecucion: "Puntas de los pies en el borde de un escalón. Baja los talones controladamente por debajo del nivel del escalón y elévate con fuerza buscando quedar bien erguido de puntillas.", consejo: "Realiza el movimiento de forma vertical, no te inclines hacia delante.", beneficio: "Fortalece la musculatura de la pantorrilla y mejora la movilidad y estabilidad del tobillo." }
+                ]
+            },
+            2: {
+                tiempo: "Meses 3 y 4 (Frecuencia: 2-3 días/semana)",
+                ejercicios: [
+                    { nombre: "1. Peso Muerto Rumano con Mancuernas", series: "3 series x 10 repeticiones", ejecucion: "De pie, mancuernas al frente. Lleva la cadera hacia atrás manteniendo la espalda completamente recta y las rodillas solo ligeramente flexionadas. Baja el peso rozando las piernas y sube empujando desde los talones y apretando glúteos.", consejo: "El movimiento nace de la cadera (bisagra), no de encorvar la columna.", beneficio: "Desarrolla la musculatura lumbar, glúteos e isquiotibiales, previniendo dolores de espalda." },
+                    { nombre: "2. Flexiones en el Suelo (Tradicionales o de Rodillas)", series: "3 series x 10 repeticiones", ejecucion: "Manos en el suelo al ancho de hombros. Baja todo el cuerpo en bloque hasta que el pecho quede a un par de centímetros del suelo. Mantén el abdomen firme. Si te cuesta mantener la línea, apoya firmemente las rodillas.", consejo: "Alinea el cuello con la espalda, no dejes caer la cabeza.", beneficio: "Incrementa la fuerza global de empuje del tren superior y la firmeza del abdomen." },
+                    { nombre: "3. Sentadilla de Copa (Goblet) Dinámica Controlada", series: "3 series x 10 repeticiones", ejecucion: "Sujeta una mancuerna vertical contra el pecho. Realiza la sentadilla bajando despacio (3 segundos de bajada) manteniendo las rodillas alineadas con las puntas de los pies. Sube de forma fluida.", consejo: "Mantén el pecho arriba y la mirada al frente durante todo el descenso.", beneficio: "Aumenta la fuerza general de las piernas bajo un patrón de movimiento natural y funcional." },
+                    { nombre: "4. Plancha Lateral de Rodillas con Elevación de Cadera", series: "3 series x 10 repeticiones (por lado)", ejecucion: "De lado, apoya el antebrazo y las rodillas flexionadas a 90° hacia atrás. Eleva la cadera del suelo hasta alinear el cuerpo y, simultáneamente, levanta la pierna de arriba. Aguanta 1 segundo y desciende suave.", consejo: "Mantén el codo directamente debajo del hombro para evitar molestias en la articulación.", beneficio: "Refuerza los oblicuos y estabilizadores laterales de la cadera de manera conjunta." },
+                    { nombre: "5. Remo con Mancuernas para Espalda", series: "3 series x 12 repeticiones", ejecucion: "Flexiona ligeramente las caderas manteniendo la espalda recta (casi paralela al suelo). Deja colgar las mancuernas e inicia el movimiento llevando los codos hacia atrás y arriba, juntando las escápulas. Baja controlado.", consejo: "Evita dar tirones con el tronco; usa la fuerza exclusiva de la espalda y brazos.", beneficio: "Mejora la postura general, balanceando el cuerpo frente a las horas que pasamos sentados." },
+                    { nombre: "6. Elevación de Talones Unilateral (A una pierna)", series: "3 series x 12 repeticiones (por pierna)", ejecucion: "Apoya únicamente un pie en el escalón y realiza el recorrido completo de subida y bajada. Usa la pared o un soporte ligero para mantener el equilibrio.", consejo: "Controla especialmente la bajada para aprovechar el estiramiento del músculo.", beneficio: "Elimina asimetrías de fuerza entre ambas extremidades inferiores." }
+                ]
+            },
+            3: {
+                tiempo: "Meses 5 y 6 (Frecuencia: 2 días/semana)",
+                ejercicios: [
+                    { nombre: "1. Peso Muerto Rumano a una Sola Pierna", series: "4 series x 6-8 repeticiones (por pierna)", ejecucion: "Sujeta una mancuerna con una mano y apóyate sobre el pie opuesto. Lleva la otra pierna recta hacia atrás mientras inclinas el tronco adelante, manteniendo la espalda recta. Vuelve arriba contrayendo el glúteo de la pierna de apoyo.", consejo: "Enfócate en un punto fijo en el suelo para no perder el equilibrio.", beneficio: "Exige una alta estabilidad neuromuscular en tobillo, rodilla y cadera de forma simultánea." },
+                    { nombre: "2. Zancadas hacia Atrás con Mancuernas", series: "4 series x 6 repeticiones (por pierna)", ejecucion: "De pie con mancuernas a los lados. Da un paso largo HACIA ATRÁS con una pierna y desciende la cadera de forma vertical. La rodilla delantera debe quedar alineada con el pie. Vuelve a la posición inicial empujando desde el talón delantero.", consejo: "Pisar hacia atrás facilita mantener un mejor ángulo postural en la rodilla frontal.", beneficio: "Desarrolla fuerza de potencia unilateral, equilibrando la musculatura de ambas piernas." },
+                    { nombre: "3. Flexiones con parada abajo (liberación de manos)", series: "4 series x 6-8 repeticiones", ejecucion: "Baja en posición de flexión estricta hasta apoyar por completo el pecho en el suelo. Despega las palmas del suelo un instante para perder la inercia, apóyalas de nuevo y empuja hacia arriba de forma explosiva.", consejo: "No permitas que el abdomen se relaje al levantar las manos del suelo.", beneficio: "Estimula la fuerza explosiva y el reclutamiento rápido de fibras musculares en torso y brazos." },
+                    { nombre: "4. Plancha Frontal Dinámica con toque de hombros", series: "3 series x 40 segundos", ejecucion: "En posición de plancha sobre las palmas de las manos (brazos estirados). Sin balancear ni rotar las caderas, levanta una mano y toca el hombro contrario. Regresa y repite con la otra mano.", consejo: "Separa un poco más los pies para dar mayor estabilidad a tu cadera al quitar un apoyo.", beneficio: "Entrena al abdomen para resistir fuerzas de rotación, aumentando la fuerza del núcleo corporal." },
+                    { nombre: "5. Sentadilla Goblet Dinámica Pesada", series: "4 series x 6 repeticiones (Carga alta)", ejecucion: "Usa una mancuerna de peso exigente. Baja de forma muy controlada rompiendo o rozando el paralelo si tu flexibilidad lo permite de forma segura. Sube aplicando fuerza concéntrica sólida.", consejo: "Mantén los talones firmemente apoyados en el suelo en todo momento.", beneficio: "Desarrolla los niveles máximos de fuerza estructural en todo el tren inferior." },
+                    { nombre: "6. Elevación de Talones Unilateral con Mancuerna", series: "4 series x 6-8 repeticiones", ejecucion: "De pie en el escalón a una pierna. Sujeta una mancuerna pesada en la mano del mismo lado de la pierna que trabaja. Eleva el talón con energía y baja muy despacio resistiendo el peso.", consejo: "Asegúrate de realizar el rango de movimiento completo arriba y abajo.", beneficio: "Incrementa la rigidez y potencia de los tendones inferiores y gemelos ante cargas altas." }
+                ]
+            }
+        },
+        cardio: {
+            nombre: "Cardio Puro",
+            alerta: "<strong>⚠️ RECOMENDACIÓN DE RITMO:</strong> Adapta la intensidad a tu nivel actual. En las Fases 1 y 2 deberías poder mantener una conversación ligera mientras entrenas. En la Fase 3 (HIIT), busca dar tu máximo esfuerzo.",
+            fases_titulos: ["Fase 1: Bajo Impacto (Mes 1-2)", "Fase 2: Ritmo Continuo (Mes 3-4)", "Fase 3: HIIT Avanzado (Mes 5-6)"],
+            1: {
+                tiempo: "Meses 1 y 2 (Frecuencia: 3 días/semana)",
+                ejercicios: [
+                    { nombre: "1. Pasos Laterales con Braseo (Step Jacks)", series: "4 series x 45 segundos (Descanso: 15s)", ejecucion: "Alterna pasos laterales abriendo y cerrando las piernas una a una, mientras subes y bajas los brazos extendidos por encima de la cabeza.", consejo: "Mantén las rodillas ligeramente flexionadas para activar las piernas de manera fluida.", beneficio: "Eleva las pulsaciones de forma progresiva protegiendo las articulaciones." },
+                    { nombre: "2. Marcha Militar en el Sitio con Manos Arriba", series: "4 series x 1 minuto (Descanso: 20s)", ejecucion: "Camina en el sitio de forma enérgica, elevando las rodillas hacia la altura de la cadera mientras acompañas el movimiento braceando.", consejo: "Apoya bien toda la planta del pie al bajar y empuja el suelo con fuerza.", beneficio: "Mejora la circulación y la resistencia aeróbica general a baja intensidad." },
+                    { nombre: "3. Boxeo de Sombra Ligero (Shadow Boxing)", series: "4 series x 45 segundos (Descanso: 15s)", ejecucion: "Adopta una postura activa de guardia. Lanza golpes directos al frente (jabs y crosses) alternando brazos de manera rítmica.", consejo: "Mantén los hombros relajados y suelta el aire con cada golpe que lances.", beneficio: "Activa el tren superior y quema calorías sin impacto en rodillas o tobillos." },
+                    { nombre: "4. Elevaciones de Rodilla Cruzadas al Codo", series: "4 series x 45 segundos (Descanso: 15s)", ejecucion: "De pie, coloca las manos detrás de las orejas. Eleva la rodilla derecha de forma diagonal mientras bajas el codo izquierdo para intentar tocarlos.", consejo: "No te encorves demasiado hacia adelante; busca que suba la rodilla con energía.", beneficio: "Involucra grandes grupos musculares aumentando de inmediato el gasto calórico." }
+                ]
+            },
+            2: {
+                tiempo: "Meses 3 y 4 (Frecuencia: 3-4 días/semana)",
+                ejercicios: [
+                    { nombre: "1. Saltos de Tijera (Jumping Jacks)", series: "4 series x 45 segundos (Descanso: 15s)", ejecucion: "Comienza de pie con los brazos a los lados. Da un salto abriendo las piernas y llevando las manos por encima de la cabeza. Regresa con otro salto.", consejo: "Amortigua la caída cayendo siempre sobre las puntas de los pies.", beneficio: "Clásico cardiovascular definitivo para entrenar la coordinación y la potencia aeróbica." },
+                    { nombre: "2. Carrera con Rodillas Altas (Skipping)", series: "4 series x 30 segundos (Descanso: 20s)", ejecucion: "Simula una carrera rápida sin moverte del sitio, elevando las rodillas hacia el pecho de manera alterna a la máxima velocidad.", consejo: "Ayúdate con un braceo activo a los costados para mantener el equilibrio y el ritmo.", beneficio: "Dispara la frecuencia cardíaca y estimula la capacidad pulmonar de forma excelente." },
+                    { nombre: "3. Patadas al Glúteo en Carrera (Butt Kicks)", series: "4 series x 45 segundos (Descanso: 15s)", ejecucion: "Corre en el sitio balanceando los pies hacia atrás, buscando de forma rítmica que tus talones se acerquen a tus glúteos.", consejo: "Mantén el torso levemente inclinado hacia el frente para equilibrar la marcha.", beneficio: "Mantiene las pulsaciones altas mientras estira de manera activa los cuádriceps." },
+                    { font: "4. Desplazamientos Laterales Rápidos (Shuffle)", nombre: "4. Desplazamientos Laterales Rápidos (Shuffle)", series: "4 series x 45 segundos (Descanso: 15s)", ejecucion: "En una posición de semi-sentadilla alta, realiza 2 o 3 pasos laterales rápidos hacia la derecha, toca el suelo con la mano, y cambia de lado.", consejo: "Evita cruzar las piernas al moverte de lado para no tropezar.", beneficio: "Mejora la agilidad, la velocidad de reacción y la resistencia en planos laterales." }
+                ]
+            },
+            3: {
+                tiempo: "Meses 5 y 6 (Frecuencia: 3 días/semana)",
+                ejercicios: [
+                    { nombre: "1. Burpees Completos (o Adaptados)", series: "5 series x 30 segundos (Descanso: 30s)", ejecucion: "De pie, baja a posición de cuclillas, apoya las manos, salta a posición de plancha, haz flexión, regresa pies al frente y salta de forma vertical.", consejo: "Si te fatigas rápido, elimina la flexión y haz la transición de los pies dando pasos.", beneficio: "Movimiento de cuerpo completo que maximiza el consumo de oxígeno y la quema calórica." },
+                    { nombre: "2. Saltos del Patinador (Skater Jumps)", series: "4 series x 40 segundos (Descanso: 20s)", ejecucion: "Salta de lado a lado explosivamente. Al caer sobre el pie derecho, cruza la pierna izquierda por detrás sin tocar el suelo, braceando como patinador.", consejo: "Utiliza los brazos para impulsarte con mayor fuerza en cada salto lateral.", beneficio: "Combina potencia explosiva, equilibrio dinámico y resistencia de alta intensidad." },
+                    { nombre: "3. Escaladores Explosivos (Mountain Climbers)", series: "4 series x 30 segundos (Descanso: 30s)", ejecucion: "Desde plancha alta con los brazos fijos, corre llevando las rodillas al pecho de forma alternada lo más rápido posible.", consejo: "Mantén la cabeza alineada y evita balancear la cadera hacia arriba.", beneficio: "Gran estímulo cardiovascular con una alta demanda metabólica." },
+                    { nombre: "4. Sentadillas con Salto (Jump Squats)", series: "4 series x 30 segundos (Descanso: 30s)", ejecucion: "Realiza una sentadilla normal y, desde ahí, empuja el piso explosivamente para un salto vertical. Absorbe el impacto volviendo a la sentadilla.", consejo: "La caída debe ser suave, doblando las rodillas de inmediato para amortiguar.", beneficio: "Desarrolla resistencia cardiovascular e incrementa la potencia anaeróbica." }
+                ]
+            }
+        },
+        yoga: {
+            nombre: "Hatha Yoga",
+            alerta: "<strong>🧘 TEMPORIZACIÓN DE LA SESIÓN DE 30 MINUTOS:</strong><br>• <strong>0:00-5:00 min:</strong> Respiración pranayama.<br>• <strong>5:00-25:00 min:</strong> Bloque de Asanas (3 vueltas conscientes).<br>• <strong>25:00-30:00 min:</strong> Savasana (Relajación final).",
+            fases_titulos: ["Fase 1: Enraizamiento", "Fase 2: Flexibilidad", "Fase 3: Firmeza y Apertura"],
+            1: {
+                tiempo: "Estructura: Realiza 3 vueltas pausadas al circuito manteniendo la atención",
+                ejercicios: [
+                    { nombre: "1. Tadasana (Postura de la Montaña)", series: "Mantén durante 8 respiraciones", ejecucion: "De pie, con los pies juntos. Distribuye el peso en las plantas. Alarga la columna, relaja los hombros y deja los brazos firmes a los costados.", consejo: "Activa los cuádriceps de forma sutil y fija la mirada al frente.", beneficio: "Mejora la postura corporal, el equilibrio y fomenta una mente centrada." },
+                    { nombre: "2. Marjaryasana-Bitilasana (Gato-Vaca)", series: "8 ciclos fluidos", ejecucion: "En cuadrupedia. Al inhalar, arquea la espalda levantando la mirada (Vaca). Al exhalar, redondea la columna llevando la barbilla al pecho (Gato).", consejo: "Sincroniza milimétricamente el movimiento de las vértebras con tu respiración.", beneficio: "Aumenta la flexibilidad de toda la columna vertebral y alivia tensiones." },
+                    { nombre: "3. Balasana (Postura del Niño)", series: "Mantén durante 10 respiraciones", ejecucion: "Arrodíllate, siéntate sobre talones, lleva el torso hacia adelante apoyando la frente en la esterilla con los brazos estirados.", consejo: "Si tu frente no toca el suelo, coloca un bloque o tus manos cruzadas debajo.", beneficio: "Estira pasivamente la zona lumbar y calma profundamente el sistema nervioso." }
+                ]
+            },
+            2: {
+                tiempo: "Estructura: Realiza 3 vueltas fluidas respetando la alineación física",
+                ejercicios: [
+                    { nombre: "1. Adho Mukha Svanasana (Perro boca abajo)", series: "Mantén durante 6 respiraciones", ejecucion: "Desde cuadrupedia, eleva las caderas hacia arriba y atrás formando una 'V' invertida. Empuja las manos contra el suelo alargando la espalda.", consejo: "Prioriza mantener la espalda recta; flexiona rodillas si tus isquiotibiales están rígidos.", beneficio: "Estira toda la cadena posterior, revitaliza el cerebro e incrementa la flexibilidad." },
+                    { nombre: "2. Vrksasana (Postura del Árbol)", series: "5 respiraciones por pierna", ejecucion: "De pie. Coloca la planta del pie derecho en la parte interna de la pantorrilla o muslo izquierdo. Junta las palmas frente al pecho.", consejo: "Imagina que la pierna de apoyo echa raíces profundas en la esterilla.", beneficio: "Desarrolla el equilibrio físico, tonifica tobillos y estimula la concentración." },
+                    { nombre: "3. Uttanasana (Flexión hacia adelante de pie)", series: "Mantén durante 8 respiraciones", ejecucion: "Desde Tadasana, exhala flexionando desde las caderas hacia adelante. Deja caer la cabeza, cuello y brazos hacia el suelo.", consejo: "Abraza tus codos opuestos si tus manos no llegan al piso para que la gravedad actúe.", beneficio: "Alivia el estrés mental, flexibiliza muslos e isquiotibiales de manera progresiva." }
+                ]
+            },
+            3: {
+                tiempo: "Estructura: Realiza 3 vueltas completas prestando máxima atención",
+                ejercicios: [
+                    { nombre: "1. Virabhadrasana II (Guerrero II)", series: "5 respiraciones estables por lado", ejecucion: "Separa ampliamente las piernas de forma lateral. Gira pie derecho 90° hacia afuera. Flexiona rodilla derecha alineada con tobillo. Brazos paralelos al suelo.", consejo: "Dirige tu mirada fija sobre los dedos de tu mano derecha (Drishti).", beneficio: "Fortalece las piernas, expande las ingles y dota al cuerpo de estabilidad." },
+                    { nombre: "2. Utkatasana (Postura de la Silla)", series: "Mantén durante 6 respiraciones", ejecucion: "Con los pies juntos, inhala y eleva brazos. Al exhalar, flexiona las rodillas simulando sentarte en una silla imaginaria.", consejo: "Mantén el peso hacia los talones, asegurándote de poder ver las puntas de tus pies.", beneficio: "Estimula el fuego interno, tonifica los muslos y estabiliza la pelvis." },
+                    { nombre: "3. Setu Bandha Sarvangasana (Postura del Puente)", series: "Mantén durante 7 respiraciones", ejecucion: "Tumbado boca arriba con rodillas dobladas. Al inhalar, presiona los pies para elevar la pelvis del suelo. Entrelaza las manos por debajo.", consejo: "No permitas que las rodillas se abran hacia los lados; mantenlas paralelas.", beneficio: "Estira la parte delantera del cuerpo, flexibiliza hombros y revitaliza el sistema endocrino." }
+                ]
+            }
+        },
+        descanso: {
+            nombre: "Descanso Activo",
+            alerta: "<strong>🍀 REGENERACIÓN Y DESCANSO:</strong> Hoy tu cuerpo asimila los entrenamientos de la semana. Dale prioridad a dormir bien, mantenerte hidratado y realizar caminatas tranquilas sin presiones.",
+            fases_titulos: ["Bienestar", "Meditación", "Recuperación"],
+            1: {
+                tiempo: "Rutina del Domingo",
+                ejercicios: [
+                    { nombre: "1. Caminata Consciente al Aire Libre", series: "20-40 minutos", ejecucion: "Camina a un ritmo suave sin prisas, preferiblemente en la naturaleza o parques. Enfócate en tu respiración y en los sonidos del entorno.", consejo: "Desconéctate de pantallas durante este tiempo.", beneficio: "Reduce el cortisol (hormona del estrés) y promueve la recuperación muscular activa." },
+                    { nombre: "2. Estiramientos Globales Pasivos", series: "10 minutos", ejecucion: "Realiza estiramientos muy suaves de piernas, cuello y espalda, sin forzar ni buscar dolor, solo buscando alivio.", consejo: "Acompaña con respiraciones largas y profundas.", beneficio: "Elimina la rigidez acumulada durante los días de carga." }
+                ]
+            }
+        }
+    };
+
+    // Mapeo de días de la semana a disciplinas
+    const mapaDias = {
+        1: "fuerza",   // Lunes
+        2: "cardio",   // Martes
+        3: "yoga",     // Miércoles
+        4: "fuerza",   // Jueves
+        5: "cardio",   // Viernes
+        6: "yoga",     // Sábado
+        0: "descanso"  // Domingo
+    };
+
+    const nombresDiasSemana = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+
+    // Variables de Estado de la Aplicación
+    let diaSeleccionadoNum = 1; 
+    let disciplinaActual = "fuerza";
+    let faseActual = 1;
+
+    // --- FUNCIONES DE LÓGICA INTERNA ---
+
+    function aplicarTema(tipoDisciplina) {
+        const tema = temas[tipoDisciplina];
+        const root = document.documentElement;
+        root.style.setProperty('--primary', tema.primary);
+        root.style.setProperty('--primary-light', tema.primaryLight);
+        root.style.setProperty('--primary-hover', tema.primaryHover);
+        root.style.setProperty('--accent-phase', tema.accentPhase);
+        root.style.setProperty('--badge-bg', tema.badgeBg);
+        root.style.setProperty('--alert-bg', tema.alertBg);
+        root.style.setProperty('--alert-border', tema.alertBorder);
+        root.style.setProperty('--bg', tema.bg);
+    }
+
+    function seleccionarDia(numDia, botonElemento) {
+        diaSeleccionadoNum = numDia;
+        disciplinaActual = mapaDias[numDia];
+        
+        // Actualizar visual del menú de días
+        if(botonElemento) {
+            document.querySelectorAll(".day-btn").forEach(btn => btn.classList.remove("active"));
+            botonElemento.classList.add("active");
+        }
+
+        aplicarTema(disciplinaActual);
+        
+        // Ajustar visual de menú de fases según disciplina
+        const navFases = document.getElementById("fases-navigation");
+        const zonaAccion = document.getElementById("zona-botones-accion");
+        
+        if (disciplinaActual === "descanso") {
+            navFases.style.display = "none";
+            faseActual = 1; // Solo tiene 1 estructura
+        } else {
+            navFases.style.display = "flex";
+            // Actualizar textos de los botones de fase
+            document.getElementById("p-btn-1").textContent = disciplinas[disciplinaActual].fases_titulos[0];
+            document.getElementById("p-btn-2").textContent = disciplinas[disciplinaActual].fases_titulos[1];
+            document.getElementById("p-btn-3").textContent = disciplinas[disciplinaActual].fases_titulos[2];
+            
+            // Forzar volver a activar la fase que correspondía o la 1 por defecto
+            document.querySelectorAll(".phase-btn").forEach(btn => btn.classList.remove("active"));
+            document.getElementById(`p-btn-${faseActual}`).classList.add("active");
+        }
+
+        // Cargar contenidos
+        document.getElementById("caja-recomendacion").innerHTML = disciplinas[disciplinaActual].alerta;
+        cargarEjercicios();
+    }
+
+    function cambiarFase(fase, boton) {
+        faseActual = fase;
+        document.querySelectorAll(".phase-btn").forEach(btn => btn.classList.remove("active"));
+        boton.classList.add("active");
+        cargarEjercicios();
+    }
+
+    function cargarEjercicios() {
+        const datosDisc = disciplinas[disciplinaActual];
+        const datosFase = datosDisc[faseActual];
+        
+        // Títulos de la interfaz principal
+        document.getElementById("nombre-fase-vista").textContent = `${datosDisc.nombre} - ${datosDisc.fases_titulos[faseActual-1] || 'General'}`;
+        document.getElementById("badge-fase-tiempo").textContent = datosFase.tiempo;
+        
+        const contenedor = document.getElementById("contenedor-ejercicios");
+        contenedor.innerHTML = "";
+
+        datosFase.ejercicios.forEach(ex => {
+            const div = document.createElement("div");
+            div.className = "exercise-item";
+            div.innerHTML = `
+                <div class="ex-header">
+                    <span class="ex-title">${ex.nombre}</span>
+                    <span class="ex-series">${ex.series}</span>
+                </div>
+                <div class="ex-section"><strong>Técnica de ejecución:</strong> ${ex.ejecucion}</div>
+                <div class="ex-section"><strong>Consejo Práctico:</strong> ${ex.consejo}</div>
+                <div class="ex-section"><strong>Efecto y Beneficio:</strong> ${ex.beneficio}</div>
+            `;
+            contenedor.appendChild(div);
+        });
+    }
+
+    function registrarEntrenamiento(completado) {
+        const ahora = new Date();
+        const fechaStr = ahora.toLocaleDateString('es-ES');
+        const diaNombrePlan = nombresDiasSemana[diaSeleccionadoNum];
+        
+        const estado = completado ? "COMPLETADO" : "NO REALIZADO";
+        const descFase = disciplinaActual === "descanso" ? "Descanso Activo" : `${disciplinas[disciplinaActual].nombre} (Fase ${faseActual})`;
+
+        const nuevoRegistro = {
+            fecha: fechaStr,
+            diaPlan: diaNombrePlan,
+            disciplinaTipo: disciplinaActual,
+            faseDesc: descFase,
+            estado: estado
+        };
+
+        let historial = JSON.parse(localStorage.getItem("historialGimnasioUnificado")) || [];
+        historial.unshift(nuevoRegistro);
+        localStorage.setItem("historialGimnasioUnificado", JSON.stringify(historial));
+
+        mostrarHistorial();
+        alert(`Registro del ${diaNombrePlan} guardado exitosamente.`);
+    }
+
+    function mostrarHistorial() {
+        const tbody = document.getElementById("historial-body");
+        tbody.innerHTML = "";
+        
+        const historial = JSON.parse(localStorage.getItem("historialGimnasioUnificado")) || [];
+
+        if (historial.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="4" style="color: #64748b; text-align: center; padding: 20px;">Ningún entrenamiento registrado aún en la base de datos global.</td></tr>`;
+            return;
+        }
+
+        historial.forEach(reg => {
+            const tr = document.createElement("tr");
+            
+            const tdFecha = document.createElement("td");
+            tdFecha.textContent = reg.fecha;
+            
+            const tdDia = document.createElement("td");
+            tdDia.textContent = reg.diaPlan;
+            
+            const tdFase = document.createElement("td");
+            let claseBadge = "bg-fuerza";
+            if (reg.disciplinaTipo === "cardio") claseBadge = "bg-cardio";
+            if (reg.disciplinaTipo === "yoga") claseBadge = "bg-yoga";
+            if (reg.disciplinaTipo === "descanso") claseBadge = "bg-descanso";
+            
+            tdFase.innerHTML = `<span class="badge-discipline-table ${claseBadge}">${reg.faseDesc}</span>`;
+            
+            const tdEstado = document.createElement("td");
+            if (reg.estado === "COMPLETADO") {
+                tdEstado.innerHTML = `<span class="status-hecho">Hecho con éxito ✓</span>`;
+            } else {
+                tdEstado.innerHTML = `<span class="status-no">No realizado ❌</span>`;
+            }
+
+            tr.appendChild(tdFecha);
+            tr.appendChild(tdDia);
+            tr.appendChild(tdFase);
+            tr.appendChild(tdEstado);
+            tbody.appendChild(tr);
+        });
+    }
+
+    function limpiarHistorial() {
+        if (confirm("¿Estás completamente seguro de querer borrar todo el historial unificado de los días de la semana? Esta acción no se puede deshacer.")) {
+            localStorage.removeItem("historialGimnasioUnificado");
+            mostrarHistorial();
+        }
+    }
+
+    // --- INICIALIZADOR AL CARGAR LA PÁGINA ---
+    document.addEventListener("DOMContentLoaded", () => {
+        // Detectar automáticamente qué día de la semana es hoy de forma real en el sistema
+        const hoySistema = new Date().getDay(); 
+        
+        // Buscar el botón correspondiente a ese día para activarlo visualmente al iniciar
+        const botonesDias = document.getElementById("week-navigation").getElementsByTagName("button");
+        let botonActivar = botonesDias[0]; // Por defecto lunes por si acaso
+        
+        for (let i = 0; i < botonesDias.length; i++) {
+            // Evaluamos la función onclick inline para emparejar con el día del sistema
+            if (botonesDias[i].getAttribute("onclick").includes(`seleccionarDia(${hoySistema}`)) {
+                botonActivar = botonesDias[i];
+                break;
+            }
+        }
+        
+        // Iniciar la app en el día de hoy
+        seleccionarDia(hoySistema, botonActivar);
+        mostrarHistorial();
+    });
+</script>
+
+</body>
+</html>
